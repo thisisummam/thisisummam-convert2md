@@ -440,7 +440,8 @@
    flex: 1;
    min-height: 250px;
    max-height: 520px;
-   overflow: auto;
+   overflow-y: auto;
+   overflow-x: hidden;
    border-radius: 16px;
    border: 1.5px dashed var(--dash);
    padding: 14px 16px;
@@ -548,14 +549,15 @@
    width: 100%;
    max-width: 100%;
    min-width: 0;
-   overflow-x: auto;
-   overflow-y: hidden;
+   max-height: 420px;
+   overflow: auto;
    -webkit-overflow-scrolling: touch;
-   padding-bottom: 6px;
+   border-radius: 10px;
    scrollbar-width: thin;
    scrollbar-color: var(--panel-border) color-mix(in srgb, var(--fg) 8%, transparent);
 }
 .md-table-wrap::-webkit-scrollbar {
+   width: 8px;
    height: 8px;
 }
 .md-table-wrap::-webkit-scrollbar-track {
@@ -585,7 +587,10 @@
    word-break: normal;
 }
 .md-preview th {
-   background: color-mix(in srgb, var(--active-a) 18%, transparent);
+   position: sticky;
+   top: 0;
+   z-index: 1;
+   background: color-mix(in srgb, var(--active-a) 18%, var(--panel));
    font-weight: 700;
    white-space: nowrap;
 }
@@ -818,6 +823,9 @@
    }
    .md-frame {
      max-height: 420px;
+   }
+   .md-table-wrap {
+     max-height: 320px;
    }
    .action {
      min-height: 56px;
