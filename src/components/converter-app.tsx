@@ -1,10 +1,18 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Check, Copy, Download, Loader2, Moon, Sun } from "lucide-react";
 import { MarkdownView } from "@/components/markdown-view";
 import { convertToMarkdown } from "@/lib/convert";
 import { bytesLabel, extensionOf, isSupported, SUPPORTED } from "@/lib/convert/shared";
 
 type Theme = "dark" | "light";
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (callback: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
+};
 
 function downloadName(filename: string): string {
   const base = filename.replace(/\.[^.]+$/u, "").replace(/[\\/:*?"<>|]/g, "").trim() || "lumina";
@@ -16,10 +24,19 @@ function countWords(markdown: string): number {
   return text ? text.split(/\s+/).length : 0;
 }
 
+function updateThemeColorMeta(theme: Theme) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", theme === "light" ? "#eef3fa" : "#000000");
+  }
+}
+
 export function ConverterApp() {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const runRef = useRef(0);
+  const themeTransitionRef = useRef(0);
+  const themeSwitchRef = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState<Theme>("dark");
   const [file, setFile] = useState<File | null>(null);
   const [markdown, setMarkdown] = useState("");
@@ -37,6 +54,7 @@ export function ConverterApp() {
     const next: Theme = saved === "light" ? "light" : "dark";
     setTheme(next);
     document.documentElement.classList.toggle("light", next === "light");
+    updateThemeColorMeta(next);
   }, []);
 
   useEffect(() => {
@@ -49,10 +67,71 @@ export function ConverterApp() {
     };
   }, []);
 
-  function applyTheme(next: Theme) {
+  function commitTheme(next: Theme) {
     setTheme(next);
     document.documentElement.classList.toggle("light", next === "light");
     localStorage.setItem("lumina-theme", next);
+    updateThemeColorMeta(next);
+  }
+
+  function applyTheme(next: Theme, sourceEl?: HTMLElement | null) {
+    if (next === theme) return;
+
+    const root = document.documentElement;
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    if (prefersReduced) {
+      commitTheme(next);
+      return;
+    }
+
+    const originEl = sourceEl ?? themeSwitchRef.current;
+    const rect = originEl?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : 0;
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+    // Area gradien lembut (feather) di tepi gelombang yang menyebar dari tombol
+    const feather = Math.max(180, Math.round(endRadius * 0.26));
+
+    const doc = document as ViewTransitionDocument;
+
+    if (!doc.startViewTransition) {
+      root.classList.add("is-theme-fallback");
+      commitTheme(next);
+      const fallbackId = ++themeTransitionRef.current;
+      window.setTimeout(() => {
+        if (themeTransitionRef.current !== fallbackId) return;
+        root.classList.remove("is-theme-fallback");
+      }, 650);
+      return;
+    }
+
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-feather", `${feather}px`);
+    root.style.setProperty("--theme-reveal-end", `${Math.ceil(endRadius + feather)}px`);
+    root.classList.add("is-theme-transitioning");
+
+    const transitionId = ++themeTransitionRef.current;
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        commitTheme(next);
+      });
+    });
+
+    transition.finished.finally(() => {
+      if (themeTransitionRef.current !== transitionId) return;
+      root.classList.remove("is-theme-transitioning");
+      root.style.removeProperty("--theme-reveal-x");
+      root.style.removeProperty("--theme-reveal-y");
+      root.style.removeProperty("--theme-reveal-feather");
+      root.style.removeProperty("--theme-reveal-end");
+    });
   }
 
   function takeFile(next: File | null) {
@@ -156,13 +235,20 @@ export function ConverterApp() {
         <div className="controls">
           <span className="convert-label">Output</span>
           <span className="format-btn is-active output-pill">MD</span>
-          <div className="theme-switch" role="group" aria-label="Mode tampilan">
+          <div
+            ref={themeSwitchRef}
+            className="theme-switch"
+            data-theme={theme}
+            role="group"
+            aria-label="Mode tampilan"
+          >
+            <span className="theme-switch-thumb" aria-hidden="true" />
             <button
               type="button"
               className={theme === "dark" ? "theme-btn is-active" : "theme-btn"}
               aria-label="Mode gelap"
               aria-pressed={theme === "dark"}
-              onClick={() => applyTheme("dark")}
+              onClick={(event) => applyTheme("dark", event.currentTarget)}
             >
               <Moon size={18} strokeWidth={2.2} />
             </button>
@@ -171,7 +257,7 @@ export function ConverterApp() {
               className={theme === "light" ? "theme-btn is-active" : "theme-btn"}
               aria-label="Mode terang"
               aria-pressed={theme === "light"}
-              onClick={() => applyTheme("light")}
+              onClick={(event) => applyTheme("light", event.currentTarget)}
             >
               <Sun size={18} strokeWidth={2.2} />
             </button>
