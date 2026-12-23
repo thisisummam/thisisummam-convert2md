@@ -3,7 +3,16 @@ import { convertLegacyDoc } from "@/lib/convert/legacy-doc.functions";
 import { epubToMarkdown, odpToMarkdown, odtToMarkdown, pptxToMarkdown } from "@/lib/convert/packages";
 import { pdfToMarkdown } from "@/lib/convert/pdf";
 import { pptToMarkdown } from "@/lib/convert/ppt";
-import { capMarkdown, extensionOf, isSupported, MAX_BYTES, sniff, type Kind } from "@/lib/convert/shared";
+import {
+  capMarkdown,
+  decodeText,
+  extensionOf,
+  isMarkdownExt,
+  isSupported,
+  MAX_BYTES,
+  sniff,
+  type Kind,
+} from "@/lib/convert/shared";
 import { sheetsToMarkdown } from "@/lib/convert/sheets";
 import {
   csvToMarkdown,
@@ -42,6 +51,16 @@ async function convertLegacy(file: File): Promise<ConvertOutcome> {
   return convertLegacyDoc({ data: form });
 }
 
+export async function readMarkdownFile(file: File): Promise<ConvertOutcome> {
+  const text = decodeText(await file.arrayBuffer()).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  if (!text.trim()) {
+    throw new Error("Berkas Markdown kosong.");
+  }
+  const capped = capMarkdown(text);
+  const warnings = capped.truncated ? ["Isi berkas dipotong karena terlalu panjang."] : [];
+  return { markdown: capped.markdown, warnings };
+}
+
 export async function convertToMarkdown(
   file: File,
   onProgress?: (message: string) => void,
@@ -51,6 +70,11 @@ export async function convertToMarkdown(
   if (file.size <= 0) throw new Error("Berkas kosong.");
   if (ext === "doc" && file.size > 4 * 1024 * 1024) throw new Error("Berkas .doc melebihi batas 4 MB.");
   if (ext !== "doc" && file.size > MAX_BYTES) throw new Error("Berkas melebihi batas 30 MB.");
+
+  if (isMarkdownExt(ext)) {
+    onProgress?.("Membaca Markdown…");
+    return readMarkdownFile(file);
+  }
 
   onProgress?.("Membaca berkas…");
   const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());

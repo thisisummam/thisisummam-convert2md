@@ -3,6 +3,8 @@ export const MAX_DOC_BYTES = 4 * 1024 * 1024;
 export const MAX_MARKDOWN = 1_500_000;
 
 export const SUPPORTED = [
+  "md",
+  "markdown",
   "pdf",
   "doc",
   "docx",
@@ -35,6 +37,10 @@ export function extensionOf(name: string): string {
 
 export function isSupported(ext: string): ext is SupportedExt {
   return SUPPORTED_SET.has(ext);
+}
+
+export function isMarkdownExt(ext: string): boolean {
+  return ext === "md" || ext === "markdown";
 }
 
 export type Kind = "zip" | "pdf" | "ole" | "rtf" | "unknown";

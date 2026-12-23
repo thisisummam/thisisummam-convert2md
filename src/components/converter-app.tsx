@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Check, Copy, Download, Loader2, Moon, Sun } from "lucide-react";
 import { MarkdownView } from "@/components/markdown-view";
-import { convertToMarkdown } from "@/lib/convert";
-import { bytesLabel, extensionOf, isSupported, SUPPORTED } from "@/lib/convert/shared";
+import { convertToMarkdown, readMarkdownFile } from "@/lib/convert";
+import { bytesLabel, extensionOf, isMarkdownExt, isSupported, SUPPORTED } from "@/lib/convert/shared";
 
 type Theme = "dark" | "light";
 
@@ -134,8 +134,27 @@ export function ConverterApp() {
     });
   }
 
+  async function openMarkdownImmediately(target: File, run: number) {
+    setBusy(true);
+    setStatus("Membaca Markdown…");
+    try {
+      const result = await readMarkdownFile(target);
+      if (runRef.current !== run) return;
+      setMarkdown(result.markdown);
+      setWarnings(result.warnings);
+      setStatus("");
+      setView("preview");
+    } catch (err) {
+      if (runRef.current !== run) return;
+      setError(err instanceof Error && err.message ? err.message : "Berkas Markdown gagal dibaca.");
+      setStatus("");
+    } finally {
+      if (runRef.current === run) setBusy(false);
+    }
+  }
+
   function takeFile(next: File | null) {
-    runRef.current += 1;
+    const run = ++runRef.current;
     setBusy(false);
     setFile(next);
     setMarkdown("");
@@ -165,6 +184,9 @@ export function ConverterApp() {
       return;
     }
     setFileError("");
+    if (isMarkdownExt(ext)) {
+      void openMarkdownImmediately(next, run);
+    }
   }
 
   async function convert() {
@@ -179,7 +201,7 @@ export function ConverterApp() {
     setError("");
     setWarnings([]);
     setMarkdown("");
-    setStatus("Menyiapkan berkas…");
+    setStatus(isMarkdownExt(ext) ? "Membaca Markdown…" : "Menyiapkan berkas…");
     try {
       const result = await convertToMarkdown(file, (message) => {
         if (runRef.current === run) setStatus(message);
@@ -224,17 +246,18 @@ export function ConverterApp() {
 
   const ready = markdown.trim().length > 0 && !busy;
   const ext = file ? extensionOf(file.name).toUpperCase() : "";
+  const isMdMode = file ? isMarkdownExt(extensionOf(file.name)) : false;
 
   return (
     <main className="app">
       <header className="topbar">
         <div>
           <h1 className="brand-name">thisisummam</h1>
-          <p className="brand-sub">Ubah dokumen, slide, spreadsheet, dan data jadi Markdown.</p>
+          <p className="brand-sub">Ubah dokumen, slide, spreadsheet, dan data jadi Markdown — atau baca file .md langsung.</p>
         </div>
         <div className="controls">
-          <span className="convert-label">Output</span>
-          <span className="format-btn is-active output-pill">MD</span>
+          <span className="convert-label">{isMdMode ? "Mode" : "Output"}</span>
+          <span className="format-btn is-active output-pill">{isMdMode ? "READER" : "MD"}</span>
           <div
             ref={themeSwitchRef}
             className="theme-switch"
@@ -317,6 +340,7 @@ export function ConverterApp() {
                   <p className="drop-title">{file.name}</p>
                   <p className="file-meta">
                     {ext || "BERKAS"} · {bytesLabel(file.size)}
+                    {isMdMode ? " · Pratinjau otomatis" : ""}
                   </p>
                   <p className="browse-line">Ganti berkas</p>
                 </>
@@ -324,7 +348,7 @@ export function ConverterApp() {
                 <>
                   <p className="drop-title">Tarik berkas ke sini</p>
                   <p className="browse-line">atau pilih dari perangkat</p>
-                  <p className="file-meta">Maks. 30 MB · Word lama .doc maks. 4 MB</p>
+                  <p className="file-meta">File .md langsung dirender · Maks. 30 MB · .doc maks. 4 MB</p>
                 </>
               )}
             </label>
@@ -393,10 +417,10 @@ export function ConverterApp() {
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
                     <path d="M5 14h16M15 8l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  <span className="format-mark">MD</span>
+                  <span className="format-mark">{isMdMode ? "VIEW" : "MD"}</span>
                 </div>
                 <p className={error || fileError ? "output-caption is-error" : "output-caption"} role="status">
-                  {error || fileError || status || "Hasil Markdown muncul di sini."}
+                  {error || fileError || status || "Hasil pratinjau Markdown muncul di sini."}
                 </p>
               </>
             )}
@@ -418,7 +442,7 @@ export function ConverterApp() {
           onClick={() => void convert()}
         >
           {busy ? <Loader2 className="spin" size={20} /> : null}
-          {busy ? "Mengubah" : "Konversi"}
+          {busy ? (isMdMode ? "Membaca" : "Mengubah") : isMdMode ? "Muat Ulang" : "Konversi"}
         </button>
         <button
           type="button"
@@ -436,7 +460,7 @@ export function ConverterApp() {
         {SUPPORTED.map((item) => item.toUpperCase()).join(" · ")}
       </p>
       <p className="privacy-line">
-        Hampir semua berkas diolah di browser dan tidak diunggah. Word lama (.doc) dikirim sekali untuk dibaca, lalu tidak disimpan.
+        Hampir semua berkas (termasuk file .md) diolah langsung di browser dan tidak diunggah. Word lama (.doc) dikirim sekali untuk dibaca, lalu tidak disimpan.
       </p>
     </main>
   );

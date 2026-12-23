@@ -1,6 +1,4 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
-import { AuthProvider } from "@/lib/auth/provider";
-import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 import { useEffect } from "react";
 
@@ -32,8 +30,6 @@ function ClickSound() {
   return null;
 }
 
-const APP_NAME = "thisisummam";
-
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -42,15 +38,13 @@ export const Route = createRootRoute({
       { title: "thisisummam" },
       {
         name: "description",
-        content: "Ubah PDF, Word, slide, spreadsheet, data, dan email menjadi Markdown.",
+        content: "Ubah file menjadi Markdown, atau baca file .md langsung di website ini.",
       },
       { name: "theme-color", content: "#000000" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/convert2md/favicon.svg" },
       { rel: "stylesheet", href: appCss },
-      { rel: "manifest", href: "/convert2md/__grok/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/convert2md/__grok/icon-180.png" },
     ],
   }),
   component: () => (
@@ -66,10 +60,7 @@ export const Route = createRootRoute({
       </head>
       <body>
         <ClickSound />
-        <PreviewHostBridge />
-        <AuthProvider>
-          <Outlet />
-        </AuthProvider>
+        <Outlet />
         <Scripts />
       </body>
     </html>
