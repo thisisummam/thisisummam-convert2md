@@ -600,10 +600,39 @@
 }
 .md-preview ul,
 .md-preview ol {
-   display: flex;
-   flex-direction: column;
-   gap: 6px;
-   padding-left: 1.2rem;
+   display: block;
+   padding-left: 1.5rem;
+}
+.md-preview ul:not(.md-task-list) {
+   list-style-type: disc;
+   list-style-position: outside;
+}
+.md-preview ol {
+   list-style-type: decimal;
+   list-style-position: outside;
+}
+.md-preview li:not(.md-task-item) {
+   display: list-item;
+}
+.md-preview li + li {
+   margin-top: 6px;
+}
+.md-preview li::marker {
+   color: var(--active-ring);
+   font-weight: 700;
+}
+:root.light .md-preview li::marker {
+   color: var(--active-a);
+}
+.md-preview ul:not(.md-task-list) li.md-indent-1 {
+   list-style-type: circle;
+}
+.md-preview ul:not(.md-task-list) li.md-indent-2,
+.md-preview ul:not(.md-task-list) li.md-indent-3,
+.md-preview ul:not(.md-task-list) li.md-indent-4,
+.md-preview ul:not(.md-task-list) li.md-indent-5,
+.md-preview ul:not(.md-task-list) li.md-indent-6 {
+   list-style-type: square;
 }
 .md-preview a {
    color: var(--active-ring);
@@ -644,23 +673,46 @@
    overflow: auto;
    -webkit-overflow-scrolling: touch;
    border-radius: 10px;
-   scrollbar-width: thin;
+}
+.md-frame,
+.md-raw,
+.md-code,
+.md-table-wrap {
+   scrollbar-width: auto;
    scrollbar-color: var(--panel-border) color-mix(in srgb, var(--fg) 8%, transparent);
 }
+.md-frame::-webkit-scrollbar,
+.md-raw::-webkit-scrollbar,
+.md-code::-webkit-scrollbar,
 .md-table-wrap::-webkit-scrollbar {
-   width: 8px;
-   height: 8px;
+   width: 16px;
+   height: 16px;
 }
+.md-frame::-webkit-scrollbar-track,
+.md-raw::-webkit-scrollbar-track,
+.md-code::-webkit-scrollbar-track,
 .md-table-wrap::-webkit-scrollbar-track {
    background: color-mix(in srgb, var(--fg) 8%, transparent);
    border-radius: 999px;
 }
+.md-frame::-webkit-scrollbar-thumb,
+.md-raw::-webkit-scrollbar-thumb,
+.md-code::-webkit-scrollbar-thumb,
 .md-table-wrap::-webkit-scrollbar-thumb {
    background: var(--panel-border);
    border-radius: 999px;
 }
+.md-frame::-webkit-scrollbar-thumb:hover,
+.md-raw::-webkit-scrollbar-thumb:hover,
+.md-code::-webkit-scrollbar-thumb:hover,
 .md-table-wrap::-webkit-scrollbar-thumb:hover {
    background: var(--active-ring);
+}
+.md-frame::-webkit-scrollbar-corner,
+.md-raw::-webkit-scrollbar-corner,
+.md-code::-webkit-scrollbar-corner,
+.md-table-wrap::-webkit-scrollbar-corner {
+   background: transparent;
 }
 .md-preview table {
    width: max-content;
